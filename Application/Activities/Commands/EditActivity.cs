@@ -1,3 +1,4 @@
+using Application.Activities.DTOs;
 using Application.Core;
 using AutoMapper;
 using Domain;
@@ -10,17 +11,18 @@ public class EditActivity
 {
     public class Command : IRequest
     {
-        public required Activity Activity { get; set; }
+        public required EditActivityDto ActivityDto { get; set; }
     }
 
     public class Handler(ApplicationDbContext context, IMapper mapper) : IRequestHandler<Command>
     {
         public async Task Handle(Command request, CancellationToken cancellationToken)
         {
-            var activity = await context.Activities.FindAsync([request.Activity.Id], cancellationToken)
-                ?? throw new NotFoundException(nameof(Activity), request.Activity.Id);
+            var activity = await context.Activities.FindAsync([request.ActivityDto.Id], cancellationToken)
+                ?? throw new NotFoundException(nameof(Activity), request.ActivityDto.Id);
 
-            mapper.Map(request.Activity, activity);
+            // Only the DTO's fields are copied; server-owned fields (e.g. IsCancelled) are left untouched.
+            mapper.Map(request.ActivityDto, activity);
 
             await context.SaveChangesAsync(cancellationToken);
         }

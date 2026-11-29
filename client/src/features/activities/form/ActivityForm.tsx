@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { categoryOptions } from "../../../lib/constants/categories";
 import { toDateTimeLocalValue } from "../../../lib/util/date";
 import { useActivityMutations } from "../../../lib/hooks/useActivities";
+import { getErrorMessages } from "../../../lib/api/errors";
 
 type Props = {
     activity?: Activity;
@@ -53,7 +54,10 @@ export default function ActivityForm({ activity, onCancel, onSubmitted }: Props)
             </Typography>
             <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {mutation.isError && (
-                    <Alert severity="error">Could not save the activity. Please try again.</Alert>
+                    <Alert severity="error">
+                        {getErrorMessages(mutation.error, 'Could not save the activity. Please try again.')
+                            .map(message => <div key={message}>{message}</div>)}
+                    </Alert>
                 )}
                 <TextField name="title" label="Title" required fullWidth defaultValue={activity?.title} />
                 <TextField name="description" label="Description" required fullWidth multiline rows={3}

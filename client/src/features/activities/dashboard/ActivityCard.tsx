@@ -2,7 +2,9 @@ import { Alert, Box, Button, Card, CardActions, CardContent, Chip, Typography } 
 import AccessTime from "@mui/icons-material/AccessTime";
 import Place from "@mui/icons-material/Place";
 import { formatDate } from "../../../lib/util/date";
+import { useState } from "react";
 import { useActivityMutations } from "../../../lib/hooks/useActivities";
+import ConfirmDialog from "../../../app/shared/components/ConfirmDialog";
 
 type Props = {
     activity: Activity;
@@ -14,6 +16,12 @@ const metaRowSx = { display: 'flex', alignItems: 'center', gap: 1, color: 'text.
 
 export default function ActivityCard({ activity, isSelected, onSelect }: Props) {
     const { deleteActivity } = useActivityMutations();
+    const [confirmOpen, setConfirmOpen] = useState(false);
+
+    const handleConfirmDelete = () => {
+        setConfirmOpen(false);
+        deleteActivity.mutate(activity.id);
+    };
 
     return (
         <Card sx={{
@@ -48,12 +56,21 @@ export default function ActivityCard({ activity, isSelected, onSelect }: Props) 
                         View
                     </Button>
                     <Button color="error" variant="contained"
-                        onClick={() => deleteActivity.mutate(activity.id)}
+                        onClick={() => setConfirmOpen(true)}
                         loading={deleteActivity.isPending}>
                         Delete
                     </Button>
                 </Box>
             </CardActions>
+
+            <ConfirmDialog
+                open={confirmOpen}
+                title="Delete activity?"
+                message={`"${activity.title}" will be permanently deleted. This can't be undone.`}
+                confirmLabel="Delete"
+                onConfirm={handleConfirmDelete}
+                onCancel={() => setConfirmOpen(false)}
+            />
         </Card>
     )
 }
