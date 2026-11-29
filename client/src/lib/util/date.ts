@@ -9,6 +9,15 @@ export function formatDate(date: string): string {
     return Number.isNaN(parsed.getTime()) ? date : displayFormatter.format(parsed);
 }
 
+/**
+ * Converts an <input type="datetime-local"> value (local time, no offset) to a UTC ISO string
+ * such as "2026-12-26T20:54:00.000Z", which is what the API expects. Returns '' for invalid input.
+ */
+export function toUtcIsoString(localValue: string): string {
+    const parsed = new Date(localValue); // offset-less date-time strings are parsed as local time
+    return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString();
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /**

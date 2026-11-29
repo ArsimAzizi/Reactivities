@@ -1,7 +1,7 @@
 import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import type { FormEvent } from "react";
 import { categoryOptions } from "../../../lib/constants/categories";
-import { toDateTimeLocalValue } from "../../../lib/util/date";
+import { toDateTimeLocalValue, toUtcIsoString } from "../../../lib/util/date";
 import { useActivityMutations } from "../../../lib/hooks/useActivities";
 import { getErrorMessages } from "../../../lib/api/errors";
 
@@ -20,7 +20,7 @@ const readFormValues = (form: HTMLFormElement): ActivityFormValues => {
         title: field('title'),
         description: field('description'),
         category: field('category'),
-        date: field('date'),
+        date: toUtcIsoString(field('date')),
         city: field('city'),
         venue: field('venue'),
     };
@@ -68,9 +68,13 @@ export default function ActivityForm({ activity, onCancel, onSubmitted }: Props)
                         <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
                     ))}
                 </TextField>
+                {/* New activities must be in the future (enforced by the API); edits may keep a past date. */}
                 <TextField name="date" label="Date" required fullWidth type="datetime-local"
-                    defaultValue={toDateTimeLocalValue(activity?.date)}
-                    slotProps={{ inputLabel: { shrink: true } }} />
+                    defaultValue={activity ? toDateTimeLocalValue(activity.date) : ''}
+                    slotProps={{
+                        inputLabel: { shrink: true },
+                        htmlInput: activity ? undefined : { min: toDateTimeLocalValue() },
+                    }} />
                 <TextField name="city" label="City" required fullWidth defaultValue={activity?.city} />
                 <TextField name="venue" label="Venue" required fullWidth defaultValue={activity?.venue} />
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
