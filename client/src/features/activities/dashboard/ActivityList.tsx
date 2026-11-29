@@ -5,10 +5,9 @@ type Props = {
     activities: Activity[];
     selectedId?: string;
     onSelectActivity: (id: string) => void;
-    onDeleteActivity: (id: string) => void;
 };
 
-export default function ActivityList({ activities, selectedId, onSelectActivity, onDeleteActivity }: Props) {
+export default function ActivityList({ activities, selectedId, onSelectActivity }: Props) {
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {activities.map((activity) => (
@@ -17,7 +16,6 @@ export default function ActivityList({ activities, selectedId, onSelectActivity,
                     activity={activity}
                     isSelected={activity.id === selectedId}
                     onSelect={onSelectActivity}
-                    onDelete={onDeleteActivity}
                 />
             ))}
         </Box>

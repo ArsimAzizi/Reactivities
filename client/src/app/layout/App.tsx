@@ -5,12 +5,18 @@ import ActivityDashboard from "../../features/activities/dashboard/ActivityDashb
 import { useActivities } from "../../lib/hooks/useActivities";
 
 function App() {
-  const { activities, isLoading, error, createActivity, updateActivity, deleteActivity } = useActivities();
+  const { activities, isLoading, isRefreshing, error } = useActivities();
 
   // Store only the id and derive the activity, so edits/deletes never leave a stale copy on screen.
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const [editMode, setEditMode] = useState(false);
   const selectedActivity = activities.find(a => a.id === selectedId);
+
+  // The selected activity no longer exists (e.g. it was deleted): drop the selection and close the panel.
+  if (selectedId && !isLoading && !selectedActivity) {
+    setSelectedId(undefined);
+    setEditMode(false);
+  }
 
   const handleSelectActivity = (id: string) => {
     setSelectedId(id);
@@ -26,23 +32,6 @@ function App() {
 
   const handleCloseForm = () => setEditMode(false);
 
-  const handleSubmitForm = (values: ActivityFormValues) => {
-    if (selectedId) {
-      updateActivity(selectedId, values);
-    } else {
-      setSelectedId(createActivity(values).id);
-    }
-    setEditMode(false);
-  };
-
-  const handleDeleteActivity = (id: string) => {
-    deleteActivity(id);
-    if (id === selectedId) {
-      setSelectedId(undefined);
-      setEditMode(false);
-    }
-  };
-
   return (
     <>
       <NavBar onCreateActivity={() => handleOpenForm()} />
@@ -51,6 +40,7 @@ function App() {
         <ActivityDashboard
           activities={activities}
           isLoading={isLoading}
+          isRefreshing={isRefreshing}
           error={error}
           selectedActivity={selectedActivity}
           editMode={editMode}
@@ -58,8 +48,6 @@ function App() {
           onCancelSelectActivity={handleCancelSelectActivity}
           onOpenForm={handleOpenForm}
           onCloseForm={handleCloseForm}
-          onSubmitForm={handleSubmitForm}
-          onDeleteActivity={handleDeleteActivity}
         />
       </Container>
     </>

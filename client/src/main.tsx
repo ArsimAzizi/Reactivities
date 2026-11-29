@@ -8,12 +8,24 @@ import '@fontsource/roboto/700.css';
 import './app/layout/style.css'
 import App from './app/layout/App'
 import { theme } from './app/theme'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    // Treat fetched data as fresh briefly to avoid redundant refetches when switching tabs/windows.
+    queries: { staleTime: 30_000 },
+  },
+});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <App />
+      <QueryClientProvider client={queryClient}>
+        <ReactQueryDevtools />
+        <App />
+      </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,
 )

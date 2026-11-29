@@ -1,18 +1,20 @@
-import { Box, Button, Card, CardActions, CardContent, Chip, Typography } from "@mui/material";
+import { Alert, Box, Button, Card, CardActions, CardContent, Chip, Typography } from "@mui/material";
 import AccessTime from "@mui/icons-material/AccessTime";
 import Place from "@mui/icons-material/Place";
 import { formatDate } from "../../../lib/util/date";
+import { useActivityMutations } from "../../../lib/hooks/useActivities";
 
 type Props = {
     activity: Activity;
     isSelected: boolean;
     onSelect: (id: string) => void;
-    onDelete: (id: string) => void;
 }
 
 const metaRowSx = { display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' };
 
-export default function ActivityCard({ activity, isSelected, onSelect, onDelete }: Props) {
+export default function ActivityCard({ activity, isSelected, onSelect }: Props) {
+    const { deleteActivity } = useActivityMutations();
+
     return (
         <Card sx={{
             borderRadius: 3,
@@ -35,6 +37,9 @@ export default function ActivityCard({ activity, isSelected, onSelect, onDelete 
                 <Typography variant="body1" sx={{ mt: 1 }}>
                     {activity.description}
                 </Typography>
+                {deleteActivity.isError && (
+                    <Alert severity="error" sx={{ mt: 1 }}>Could not delete this activity.</Alert>
+                )}
             </CardContent>
             <CardActions sx={{ display: 'flex', justifyContent: 'space-between', px: 2, pb: 2 }}>
                 <Chip label={activity.category} variant="outlined" sx={{ textTransform: 'capitalize' }} />
@@ -42,7 +47,9 @@ export default function ActivityCard({ activity, isSelected, onSelect, onDelete 
                     <Button variant="contained" onClick={() => onSelect(activity.id)}>
                         View
                     </Button>
-                    <Button color="error" variant="contained" onClick={() => onDelete(activity.id)}>
+                    <Button color="error" variant="contained"
+                        onClick={() => deleteActivity.mutate(activity.id)}
+                        loading={deleteActivity.isPending}>
                         Delete
                     </Button>
                 </Box>

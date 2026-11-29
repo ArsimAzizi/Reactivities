@@ -1,4 +1,4 @@
-import { Alert, Box, CircularProgress, Grid } from '@mui/material';
+import { Alert, Box, CircularProgress, Grid, LinearProgress } from '@mui/material';
 import ActivityList from './ActivityList';
 import ActivityDetails from '../details/ActivityDetails';
 import ActivityForm from '../form/ActivityForm';
@@ -6,6 +6,7 @@ import ActivityForm from '../form/ActivityForm';
 type Props = {
     activities: Activity[];
     isLoading: boolean;
+    isRefreshing: boolean;
     error: string | null;
     selectedActivity?: Activity;
     editMode: boolean;
@@ -13,13 +14,11 @@ type Props = {
     onCancelSelectActivity: () => void;
     onOpenForm: (id?: string) => void;
     onCloseForm: () => void;
-    onSubmitForm: (values: ActivityFormValues) => void;
-    onDeleteActivity: (id: string) => void;
 };
 
 export default function ActivityDashboard({
-    activities, isLoading, error, selectedActivity, editMode,
-    onSelectActivity, onCancelSelectActivity, onOpenForm, onCloseForm, onSubmitForm, onDeleteActivity
+    activities, isLoading, isRefreshing, error, selectedActivity, editMode,
+    onSelectActivity, onCancelSelectActivity, onOpenForm, onCloseForm
 }: Props) {
     const renderList = () => {
         if (isLoading) {
@@ -38,7 +37,6 @@ export default function ActivityDashboard({
                 activities={activities}
                 selectedId={selectedActivity?.id}
                 onSelectActivity={onSelectActivity}
-                onDeleteActivity={onDeleteActivity}
             />
         );
     };
@@ -46,6 +44,10 @@ export default function ActivityDashboard({
     return (
         <Grid container spacing={3}>
             <Grid size={{ xs: 12, md: 7 }}>
+                {/* Reserve the bar's height so the list doesn't shift during background refreshes */}
+                <Box sx={{ height: 4, mb: 1 }}>
+                    {isRefreshing && <LinearProgress aria-label="Refreshing activities" />}
+                </Box>
                 {renderList()}
             </Grid>
             <Grid size={{ xs: 12, md: 5 }}>
@@ -57,7 +59,7 @@ export default function ActivityDashboard({
                             key={selectedActivity?.id ?? 'new'}
                             activity={selectedActivity}
                             onCancel={onCloseForm}
-                            onSubmit={onSubmitForm}
+                            onSubmitted={onSelectActivity}
                         />
                     ) : selectedActivity && (
                         <ActivityDetails

@@ -9,7 +9,16 @@ export function formatDate(date: string): string {
     return Number.isNaN(parsed.getTime()) ? date : displayFormatter.format(parsed);
 }
 
-/** Value for an <input type="datetime-local">, which expects "yyyy-MM-ddTHH:mm". */
-export function toDateTimeLocalValue(date?: string): string {
-    return date ? date.slice(0, 16) : '';
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Value for an <input type="datetime-local">, which expects local time as "yyyy-MM-ddTHH:mm".
+ * Defaults to the current time; returns '' for unparseable input.
+ */
+export function toDateTimeLocalValue(date: string | Date = new Date()): string {
+    const d = typeof date === 'string' ? new Date(date) : date;
+    if (Number.isNaN(d.getTime())) return '';
+
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+        + `T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

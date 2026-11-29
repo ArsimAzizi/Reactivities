@@ -1,53 +1,56 @@
-import axios from "axios";
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import agent from "../api/agent";
 
-/**
- * Loads activities from the API and exposes in-memory create/update/delete.
- * Mutations are client-side only for now (they are not persisted to the API).
- */
+const activitiesKey = ['activities'] as const;
+
+// Stable fallback so consumers don't get a new array reference on every render while loading.
+const noActivities: Activity[] = [];
+
+/** Server-cached list of activities. Every caller shares a single request and cache entry. */
 export function useActivities() {
-    const [activities, setActivities] = useState<Activity[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const { data, isPending, isFetching, error } = useQuery({
+        queryKey: activitiesKey,
+        queryFn: async ({ signal }) => {
+            const response = await agent.get<Activity[]>('/activities', { signal });
+            return response.data;
+        },
+    });
 
-    useEffect(() => {
-        const controller = new AbortController();
-
-        agent.get<Activity[]>('/activities', { signal: controller.signal })
-            .then(response => setActivities(response.data))
-            .catch(err => {
-                if (axios.isCancel(err)) return;
-                console.error('Error fetching activities:', err);
-                setError('Could not load activities. Please try again later.');
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) setIsLoading(false);
-            });
-
-        return () => controller.abort();
-    }, []);
-
-    const createActivity = (values: ActivityFormValues): Activity => {
-        const newActivity: Activity = {
-            ...values,
-            id: crypto.randomUUID(),
-            isCancelled: false,
-            latitude: 0,
-            longitude: 0,
-        };
-        setActivities(prev => [...prev, newActivity]);
-        return newActivity;
+    return {
+        activities: data ?? noActivities,
+        isLoading: isPending,
+        isRefreshing: isFetching && !isPending,
+        error: error ? 'Could not load activities. Please try again later.' : null,
     };
+}
 
-    const updateActivity = (id: string, values: ActivityFormValues) => {
-        // Merge so fields not on the form (coordinates, isCancelled) are preserved.
-        setActivities(prev => prev.map(a => a.id === id ? { ...a, ...values } : a));
-    };
+/** Create / update / delete mutations. Each refreshes the activities list on success. */
+export function useActivityMutations() {
+    const queryClient = useQueryClient();
+    const refreshActivities = () => queryClient.invalidateQueries({ queryKey: activitiesKey });
 
-    const deleteActivity = (id: string) => {
-        setActivities(prev => prev.filter(a => a.id !== id));
-    };
+    const createActivity = useMutation({
+        // The API responds with the id of the newly created activity.
+        mutationFn: async (values: ActivityFormValues) => {
+            const response = await agent.post<string>('/activities', values);
+            return response.data;
+        },
+        onSuccess: refreshActivities,
+    });
 
-    return { activities, isLoading, error, createActivity, updateActivity, deleteActivity };
+    const updateActivity = useMutation({
+        mutationFn: async (activity: Activity) => {
+            await agent.put('/activities', activity);
+        },
+        onSuccess: refreshActivities,
+    });
+
+    const deleteActivity = useMutation({
+        mutationFn: async (id: string) => {
+            await agent.delete(`/activities/${id}`);
+        },
+        onSuccess: refreshActivities,
+    });
+
+    return { createActivity, updateActivity, deleteActivity };
 }
